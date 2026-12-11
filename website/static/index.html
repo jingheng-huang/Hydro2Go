@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hydro2Go</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css?v=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+  </head>
+  <body>
+    <div id="maintenanceBanner" class="maintenance-banner hidden" role="status" aria-live="polite">
+      <div class="maintenance-animation" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div>
+        <strong data-i18n="maintenance_banner_title">Website maintenance</strong>
+        <p data-i18n="maintenance_banner_body">Hydro2Go is currently under maintenance. Registration and new job submission are paused. Administrators can still sign in.</p>
+      </div>
+    </div>
+
+    <div id="simulatedModeBanner" class="simulated-mode-banner hidden" role="status" aria-live="polite">
+      <strong data-i18n="simulated_banner_title">Test mode</strong>
+      <span data-i18n="simulated_banner_body">This server does not run the full modelling workflow, so results are for testing only:</span>
+      <ul id="simulatedModeList"></ul>
+    </div>
+
+    <div id="appShell" class="app-shell hidden">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">H₂</div>
+          <div>
+            <div class="brand-name" data-i18n="app_title">Hydro2Go</div>
+            <div class="brand-subtitle" data-i18n="app_subtitle">Local basin preprocessing workspace</div>
+          </div>
+        </div>
+
+        <div class="language-switch" aria-label="Language">
+          <button id="langEnBtn" type="button" data-language="en">EN</button>
+          <button id="langRuBtn" type="button" data-language="ru">RU</button>
+        </div>
+
+        <nav class="side-nav" aria-label="Main">
+          <button type="button" class="nav-button active" data-view="workspace" data-i18n="nav_workspace">Workspace</button>
+          <button type="button" class="nav-button" data-view="tasks" data-i18n="nav_tasks">My Jobs</button>
+          <button id="guideToggleBtn" type="button" class="nav-button guide-nav-toggle" data-view="guide" aria-expanded="false">
+            <span data-i18n="nav_guide">Quick guide</span>
+            <span class="guide-toggle-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div id="sidebarGuideChapters" class="sidebar-guide-chapters" hidden></div>
+          <button id="adminNavBtn" type="button" class="nav-button hidden" data-view="admin" data-i18n="nav_admin">Admin</button>
+        </nav>
+
+        <section class="sidebar-announcement" aria-label="Administrator notice">
+          <div class="announcement-kicker" data-i18n="admin_notice_title">Admin Notice</div>
+          <div class="announcement-marquee" aria-live="polite">
+            <span data-i18n="admin_notice_body">Limited compute. Local calibration is recommended.</span>
+          </div>
+        </section>
+
+        <section class="account-dock">
+          <div>
+            <div class="dock-label" data-i18n="account">Account</div>
+            <div id="signedInText" class="dock-user" data-i18n="guest">Guest</div>
+            <div id="signedInEmail" class="dock-email hidden"></div>
+          </div>
+          <button id="openAuthBtn" type="button" class="primary" data-i18n="login_register">Login / Register</button>
+          <button id="openChangePasswordBtn" type="button" class="text-button hidden" data-i18n="change_password">Change password</button>
+          <button id="logoutBtn" type="button" class="text-button hidden" data-i18n="logout">Logout</button>
+        </section>
+
+        <div id="contactFooter" class="sidebar-footer" hidden>
+          <span data-i18n="need_help">Need help?</span>
+          <a id="contactLink" href="#" data-i18n="contact_me">Contact the administrator</a>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div id="downloadStatus" aria-live="polite"></div>
+        <section id="workspaceView" class="view">
+          <section class="panel">
+            <div class="workflow-header" aria-label="Job workflow">
+              <div class="workflow-step active">
+                <span>1</span>
+                <strong data-i18n="workflow_parameters">Parameters</strong>
+              </div>
+              <div class="workflow-step">
+                <span>2</span>
+                <strong data-i18n="workflow_boundary">Boundary</strong>
+              </div>
+              <div class="workflow-step">
+                <span>3</span>
+                <strong data-i18n="workflow_submit">Submit</strong>
+              </div>
+            </div>
+
+            <div class="workspace-layout">
+              <div class="parameter-stack">
+                <label class="field-card">
+                  <span class="field-label">
+                    <span data-i18n="job_name">Job name</span>
+                    <span class="help-wrap">
+                      <button type="button" class="help-button" aria-label="Job name help" data-i18n-aria-label="help_aria_job_name">?</button>
+                      <span class="help-popover hidden" data-i18n="job_name_hint">Start with a letter; letters, digits and underscores, up to 16 characters.</span>
+                    </span>
+                  </span>
+                  <input id="jobName" type="text" maxlength="16" value="Gunt">
+                  <small id="jobNameNote" class="range-note" role="status"></small>
+                </label>
+                <label class="field-card">
+                  <span class="field-label">
+                    <span data-i18n="model_resolution_label">Model Resolution (recommended: 5 km)</span>
+                    <span class="help-wrap">
+                      <button type="button" class="help-button" aria-label="Model resolution help" data-i18n-aria-label="help_aria_resolution">?</button>
+                      <span class="help-popover hidden" data-i18n="resolution_hint">Using backend-stable options for this first version.</span>
+                    </span>
+                  </span>
+                  <select id="resolution">
+                    <option value="30">30 m </option>
+                    <option value="60">60 m </option>
+                    <option value="90">90 m </option>
+                    <option value="250">250 m</option>
+                    <option value="500">500 m</option>
+                    <option value="1000">1 km</option>
+                    <option value="2000">2 km</option>
+                    <option value="3000">3 km</option>
+                    <option value="4000">4 km</option>
+                    <option value="5000" selected>5 km</option>
+                    <option value="10000">10 km</option>
+                  </select>
+                  <small data-i18n="local_grid_hint">Small glacier boundaries use native MERIT (~90 m); the selected model grid preserves the boundary with area fractions and simplified routing.</small>
+                </label>
+                <label class="field-card">
+                  <span class="field-label coordinate-label">
+                    <span>
+                      <span data-i18n="longitude">Outlet Longitude</span>
+                      <span class="inline-field-hint" data-i18n="coordinate_map_hint_parenthetical">(click on map)</span>
+                    </span>
+                  </span>
+                  <input id="longitude" type="number" step="0.0001" value="71.5570">
+                </label>
+                <label class="field-card">
+                  <span class="field-label coordinate-label">
+                    <span>
+                      <span data-i18n="latitude">Outlet Latitude</span>
+                      <span class="inline-field-hint" data-i18n="coordinate_map_hint_parenthetical">(click on map)</span>
+                    </span>
+                  </span>
+                  <input id="latitude" type="number" step="0.0001" value="37.4920">
+                </label>
+                <div class="year-pair">
+                  <label class="field-card compact-field">
+                    <span class="field-label">
+                      <span data-i18n="start_year">Model Start Year</span>
+                      <span class="help-wrap">
+                        <button type="button" class="help-button" aria-label="Model years help" data-i18n-aria-label="help_aria_model_years">?</button>
+                        <span class="help-popover hidden" data-i18n="model_start_year_hint">Model simulation start year. The first spin-up years (default 4, minimum 2) are simulated but not written; outputs and calibration periods start after them.</span>
+                      </span>
+                    </span>
+                    <input id="startYear" type="number" min="1951" max="2025" value="1996">
+                  </label>
+                  <label class="field-card compact-field">
+                    <span class="field-label">
+                      <span data-i18n="end_year">Model End Year</span>
+                      <span class="help-wrap">
+                        <button type="button" class="help-button" aria-label="Model years help" data-i18n-aria-label="help_aria_model_years">?</button>
+                        <span class="help-popover hidden" data-i18n="model_end_year_hint">Model simulation end year. ERA5-Land data are currently available through 2025.</span>
+                      </span>
+                    </span>
+                    <input id="endYear" type="number" min="1951" max="2025" value="2010">
+                  </label>
+                  <label class="field-card compact-field">
+                    <span class="field-label">
+                      <span data-i18n="spinup_years">Spin-up Years</span>
+                      <span class="help-wrap">
+                        <button type="button" class="help-button" aria-label="Spin-up years help" data-i18n-aria-label="help_aria_spinup_years">?</button>
+                        <span class="help-popover hidden" data-i18n="spinup_years_hint">The model starts in the start year; the first spin-up years are simulated but not written to output. Outputs start in start year + spin-up years. At least 2 years are required so the groundwater stores reach a steady state before outputs start; 4 or more use a two-year average.</span>
+                      </span>
+                    </span>
+                    <input id="spinupYears" type="number" min="2" max="74" step="1" value="4">
+                  </label>
+                </div>
+                <small id="modelYearsWarning" class="range-note" role="status"></small>
+                <small id="modelYearsMovedNote" class="range-note" role="status"></small>
+                <button id="openAdvancedOptionsBtn" type="button" class="field-card advanced-options-row" aria-haspopup="dialog" aria-controls="advancedOptionsModal">
+                  <span class="field-label"><span data-i18n="advanced_options_title">Advanced options</span></span>
+                  <span id="advancedOptionsStatus" class="advanced-options-status"></span>
+                </button>
+                <input id="purpose" type="hidden" value="Hydro2Go basin preprocessing task">
+              </div>
+              <div class="map-data-layout">
+                <div class="outlet-picker map-panel">
+                  <div class="section-heading">
+                    <div>
+                      <h2>
+                        <span data-i18n="outlet_map">Outlet map</span>
+                        <span class="help-wrap">
+                          <button type="button" class="help-button" aria-label="Outlet map help" data-i18n-aria-label="help_aria_outlet_map">?</button>
+                          <span class="help-popover hidden" data-i18n="outlet_map_hint">Click a river location on the map, or edit longitude and latitude above.</span>
+                        </span>
+                      </h2>
+                    </div>
+                  </div>
+                  <div id="constraintMapTools" class="constraint-map-tools hidden">
+                    <label><span data-i18n="dem_map_role">Map click adds</span>
+                      <select id="constraintMapRole">
+                        <option value="outlet" data-i18n="dem_map_outlet">Outlet / search anchor</option>
+                        <option value="required" data-i18n="dem_map_required">Required upstream point (R)</option>
+                        <option value="excluded" data-i18n="dem_map_excluded">Excluded upstream point (X)</option>
+                      </select>
+                    </label>
+                    <button id="undoConstraintPoint" type="button" disabled data-i18n="dem_map_undo">Remove last point in this group</button>
+                    <p data-i18n="dem_map_help">Zoom to the river before adding points. R markers must drain to the outlet; X markers must not. Coordinates below update automatically.</p>
+                  </div>
+                  <div id="glacierMapTools" class="constraint-map-tools glacier-map-tools hidden">
+                    <p id="glacierMapStatus" role="status" aria-live="polite"></p>
+                    <button id="glacierPickToggle" type="button" data-i18n="glacier_pick_start">Pick target glacier on map</button>
+                  </div>
+                  <div id="outletMap" class="outlet-map" aria-label="Outlet river map"></div>
+                  <p class="outlet-map-guidance" role="note"><span data-i18n="outlet_map_guidance">Place the outlet on a river line. For a small glacier catchment, check the boundary preview; if it is wrong, use the target-glacier option in Advanced options or upload your own boundary.</span></p>
+                </div>
+                <aside id="dataSourceDrawer" class="data-source-drawer open" aria-label="Default data sources">
+                  <button id="dataSourceToggle" class="data-source-tab" type="button" aria-controls="dataSourcePanel" aria-expanded="true">
+                    <span data-i18n="data_sources_title">Default Data Sources</span>
+                  </button>
+                  <section id="dataSourcePanel" class="data-source-panel" aria-hidden="false">
+                    <div class="data-source-header">
+                      <div>
+                        <strong data-i18n="data_sources_title">Default Data Sources</strong>
+                        <p data-i18n="data_sources_notice">Select precipitation, temperature, soil, land-use and glacier products here.</p>
+                      </div>
+                      <button id="dataSourceClose" class="data-source-close" type="button" aria-label="Close data sources">×</button>
+                    </div>
+                    <div class="data-source-list">
+                      <div class="data-source-field precipitation-source-field">
+                        <label for="precipitationSource" data-i18n="data_source_precipitation">Precipitation</label>
+                        <select id="precipitationSource" class="data-source-choice"><option value="local">ERA5-Land</option></select>
+                      </div>
+                      <p id="precipitationNote" class="data-source-temperature-note" hidden></p>
+                      <div id="prcpUploadRow" class="data-upload-row" data-upload-kind="prcp" hidden>
+                        <input id="prcpUploadFile" type="file" accept=".nc,.nc4" aria-label="Upload my own data" data-i18n-aria-label="data_upload_file_prcp">
+                        <p class="data-upload-format" data-i18n="upload_format_prcp"></p>
+                        <p id="prcpUploadStatus" class="data-upload-status" role="status" aria-live="polite" data-i18n="upload_after_boundary">The file is uploaded and checked after the basin boundary has been generated.</p>
+                      </div>
+                      <div class="data-source-field precipitation-source-field">
+                        <label for="temperatureSource" data-i18n="temperature_source">Temperature</label>
+                        <select id="temperatureSource" class="data-source-choice"><option value="local">ERA5-Land</option></select>
+                      </div>
+                      <div id="temperatureUploadRow" class="data-upload-row" data-upload-kind="temperature" hidden>
+                        <input id="temperatureUploadFile" type="file" accept=".nc,.nc4" aria-label="Upload my own data" data-i18n-aria-label="data_upload_file_temperature">
+                        <p class="data-upload-format" data-i18n="upload_format_temperature"></p>
+                        <p id="temperatureUploadStatus" class="data-upload-status" role="status" aria-live="polite" data-i18n="upload_after_boundary">The file is uploaded and checked after the basin boundary has been generated.</p>
+                      </div>
+                      <p id="temperatureUncertainty" class="data-source-temperature-note" hidden></p>
+                      <div class="data-source-field">
+                        <label for="soilSource" data-i18n="data_source_soil">Soil data</label>
+                        <select id="soilSource" class="data-source-choice">
+                          <option value="hihydrosoil" data-i18n="soil_hihydrosoil">HiHydroSoil v2.0 · 250 m (default)</option>
+                          <option value="soilgrids_sr2006" data-i18n="soil_soilgrids_sr2006">SoilGrids 2.0 + Saxton &amp; Rawls (2006) · 250 m</option>
+                        </select>
+                      </div>
+                      <p id="soilSourceNote" class="data-source-temperature-note" data-i18n="soil_source_note" hidden>Two differences from HiHydroSoil: field capacity is the water content at 33 kPa (Saxton &amp; Rawls), not at pF 2 (10 kPa), so it is lower; and with the gravel correction (Saxton &amp; Rawls Eq. 19-22) the water contents are scaled by the gravel volume and Ksat is lower, so storage is about 30 % lower than HiHydroSoil in stony mountain soils. Without the gravel correction, saturation and Ksat are close to HiHydroSoil. Cells without SoilGrids values (mostly glacier and bare rock above about 4500 m) are filled from the nearest soil cells. The maps are made from SoilGrids 2.0 through Google Earth Engine.</p>
+                      <p id="soilGravelOption" class="data-source-temperature-note" hidden><label class="data-source-check"><input id="soilGravelCorrection" type="checkbox" checked> <span data-i18n="soil_gravel_correction">Gravel correction (Saxton &amp; Rawls Eq. 19-22, recommended)</span></label></p>
+                      <div class="data-source-field">
+                        <label for="demSource" data-i18n="data_source_dem">DEM</label>
+                        <select id="demSource" class="data-source-choice">
+                          <option value="srtm90">SRTM v4.1 · 90 m</option>
+                          <option value="copernicus30">Copernicus GLO-30 · 2024_1 · 30 m</option>
+                          <option value="nasadem30">NASADEM · 2000 · 30 m</option>
+                          <option value="alos30">ALOS AW3D30 · v4.1 · 30 m</option>
+                          <option value="upload" data-i18n="data_source_upload_option">Upload my own data…</option>
+                        </select>
+                      </div>
+                      <div id="demUploadRow" class="data-upload-row" data-upload-kind="dem" hidden>
+                        <input id="demUploadFile" type="file" accept=".tif,.tiff" aria-label="Upload my own data" data-i18n-aria-label="data_upload_file_dem">
+                        <p class="data-upload-format" data-i18n="upload_format_dem"></p>
+                        <p id="demUploadStatus" class="data-upload-status" role="status" aria-live="polite" data-i18n="upload_after_boundary">The file is uploaded and checked after the basin boundary has been generated.</p>
+                      </div>
+                      <div class="data-source-field">
+                        <label for="glacierOutlines" data-i18n="data_source_glacier_outlines">Glacier outlines</label>
+                        <select id="glacierOutlines" class="data-source-choice">
+                          <option value="rgi6" data-i18n="glacier_outlines_rgi6">RGI 6.0 (default)</option>
+                          <option value="rgi7" data-i18n="glacier_outlines_rgi7">RGI 7.0</option>
+                        </select>
+                      </div>
+                      <p id="glacierOutlinesNote" class="data-source-temperature-note" data-i18n="glacier_outlines_note" hidden>The Hugonnet and Barandun GMB observations are per RGI 6.0 glacier, so an RGI 7.0 model is compared with them for the whole basin. An area difference above 10 % gets a warning on the job, 8-10 % a note. An own glacier mass balance table then lists RGI 7.0 ids. The target glacier of the boundary can be an RGI 6.0 or RGI 7.0 glacier; the map shows the chosen outlines.</p>
+                      <div class="data-source-field">
+                        <label for="debrisSource" data-i18n="data_source_debris_glacier">Debris-covered glacier</label>
+                        <select id="debrisSource" class="data-source-choice">
+                          <option value="scherler2018">Scherler et al. 2018</option>
+                          <option value="upload" data-i18n="data_source_upload_option">Upload my own data…</option>
+                        </select>
+                      </div>
+                      <div id="debrisUploadRow" class="data-upload-row" data-upload-kind="debris" hidden>
+                        <input id="debrisUploadFile" type="file" accept=".zip,.gpkg" aria-label="Upload my own data" data-i18n-aria-label="data_upload_file_debris">
+                        <p class="data-upload-format" data-i18n="upload_format_debris"></p>
+                        <p id="debrisUploadStatus" class="data-upload-status" role="status" aria-live="polite" data-i18n="upload_after_boundary">The file is uploaded and checked after the basin boundary has been generated.</p>
+                      </div>
+                      <div class="data-source-field">
+                        <label for="iceThickness" data-i18n="data_source_ice_thickness">Glacier ice thickness</label>
+                        <select id="iceThickness" class="data-source-choice">
+                          <option value="farinotti" data-i18n="ice_thickness_farinotti">Farinotti et al. 2019 (default)</option>
+                          <option value="iceboost" data-i18n="ice_thickness_iceboost">IceBoost v2</option>
+                          <option value="upload" data-i18n="data_source_upload_option">Upload my own data…</option>
+                        </select>
+                      </div>
+                      <p id="iceThicknessRgi7Note" class="data-source-temperature-note" data-i18n="ice_thickness_rgi7_note" hidden>RGI 7.0 outlines take only IceBoost v2 (its RGI 7.0 version). Farinotti et al. 2019 is based on RGI 6.0, and an own ice thickness is not tied to RGI 7.0, so they do not match RGI 7.0 and cannot be chosen.</p>
+                      <div id="thicknessUploadRow" class="data-upload-row" data-upload-kind="thickness" hidden>
+                        <input id="thicknessUploadFile" type="file" accept=".tif,.tiff" aria-label="Upload my own data" data-i18n-aria-label="data_upload_file_thickness">
+                        <p class="data-upload-format" data-i18n="upload_format_thickness"></p>
+                        <p id="thicknessUploadStatus" class="data-upload-status" role="status" aria-live="polite" data-i18n="upload_after_boundary">The file is uploaded and checked after the basin boundary has been generated.</p>
+                      </div>
+                      <p id="iceThicknessNote" class="data-source-temperature-note" data-i18n="ice_thickness_note" hidden>IceBoost v2 has no training data in RGI regions 14 and 15 (South Asia West and East) and little in region 13 (Central Asia), so its thickness there is less constrained.</p>
+                      <div class="data-source-field precipitation-source-field">
+                        <label for="landUseSource" data-i18n="data_source_land_use">Land use</label>
+                        <select id="landUseSource" class="data-source-choice">
+                          <option value="globcover2009" data-i18n="land_use_globcover2009">GlobCover 2009 · 300 m (default)</option>
+                          <option value="esacci_lc_2015" data-i18n="land_use_esacci_lc_2015">ESA CCI Land Cover 2015 · 300 m</option>
+                          <option value="c3s_lc_2022" data-i18n="land_use_c3s_lc_2022">Copernicus Land Cover 2022 · 300 m</option>
+                          <option value="worldcover_2021" data-i18n="land_use_worldcover_2021">ESA WorldCover 2021 · 10 m</option>
+                          <option value="cgls_lc100_2019" data-i18n="land_use_cgls_lc100_2019">Copernicus CGLS-LC100 2019 · 100 m</option>
+                        </select>
+                      </div>
+                    </div>
+                  </section>
+                </aside>
+              </div>
+            </div>
+
+            <label class="switch-row">
+              <input id="autoCalibration" type="checkbox">
+              <span>
+                <strong data-i18n="auto_calibration">Enable Automatic Calibration</strong>
+                <span class="help-wrap">
+                  <button id="autoCalibrationHelpBtn" type="button" class="help-button" aria-label="Automatic calibration help" data-i18n-aria-label="help_aria_auto_calibration">?</button>
+                  <span id="autoCalibrationHelp" class="help-popover hidden" data-i18n="auto_calibration_help">If enabled, the model will intelligently tune parameters, find the best parameter set, and return model results. Large tasks may be rejected because computing resources are limited.</span>
+                </span>
+              </span>
+            </label>
+
+            <div id="calibrationPanel" class="calibration-panel hidden">
+              <div class="panel-subheader">
+                <h2>
+                  <span data-i18n="calibration_title">Calibration inputs</span>
+                  <span class="help-wrap">
+                    <button type="button" class="help-button" aria-label="Calibration data help" data-i18n-aria-label="help_aria_calibration_data">?</button>
+                    <span class="help-popover hidden" data-i18n="calibration_hint">Upload a CSV runoff file. The page will detect available years when possible.</span>
+                  </span>
+                </h2>
+              </div>
+              <div class="calibration-targets" role="radiogroup" aria-labelledby="calibrationRunTargetLabel">
+                <div id="calibrationRunTargetLabel" class="field-label" data-i18n="calibration_run_target">Run automatic calibration on</div>
+                <div class="calibration-target-options">
+                  <label class="calibration-target-option">
+                    <input id="calibrationRunLocal" type="radio" name="calibrationRunTarget" value="local" checked>
+                    <span>
+                      <strong data-i18n="calibration_target_local">My local computer</strong>
+                      <small data-i18n="calibration_target_local_hint">Download a package and run automatic calibration on your own computer. Supports Windows, macOS, and Linux. Recommended for small basins.</small>
+                    </span>
+                  </label>
+                  <label class="calibration-target-option">
+                    <input id="calibrationRunHpc" type="radio" name="calibrationRunTarget" value="hpc">
+                    <span>
+                      <strong data-i18n="calibration_target_hpc">Hydro2Go HPC</strong>
+                      <small data-i18n="calibration_target_hpc_hint">Run on Hydro2Go HPC resources. Faster, but requires administrator approval.</small>
+                    </span>
+                  </label>
+                </div>
+              </div>
+              <label class="wide">
+                <span class="field-label">
+                  <span data-i18n="runoff_file">Runoff Observation CSV (m³/s)</span>
+                  <span class="help-wrap">
+                    <button type="button" class="help-button" aria-label="Runoff file help" data-i18n-aria-label="help_aria_runoff_file">?</button>
+                    <span class="help-popover hidden" data-i18n="runoff_range_hint">Upload CSV to auto-detect the available range.</span>
+                  </span>
+                </span>
+                <input id="runoffFile" type="file" accept=".csv,text/csv">
+              </label>
+              <p id="runoffStatus" class="form-message"></p>
+
+              <div class="year-grid">
+                <div class="year-card">
+                  <div class="year-title">
+                    <span data-i18n="runoff_years">Runoff years</span>
+                    <label class="year-toggle"><input id="calibrateTr" type="checkbox" checked aria-label="Calibrate total runoff"><span data-i18n="use_in_calibration">Use</span></label>
+                    <span class="help-wrap">
+                      <button type="button" class="help-button" aria-label="Runoff years help" data-i18n-aria-label="help_aria_runoff_years">?</button>
+                      <span class="help-popover hidden" data-i18n="runoff_years_hint">Both years are included: 2000-2010 = 1 January 2000 to 31 December 2010.</span>
+                    </span>
+                  </div>
+                  <div class="year-inputs">
+                    <input id="runoffStartYear" type="number" min="1900" max="2100" value="2000">
+                    <span>-</span>
+                    <input id="runoffEndYear" type="number" min="1900" max="2100" value="2010">
+                  </div>
+                  <small id="runoffRangeHint" class="range-note">2000-2010</small>
+                </div>
+
+                <div class="year-card">
+                  <div class="year-title"><span data-i18n="winter_runoff_years">Winter runoff calibration period (WR)</span>
+                    <label class="year-toggle"><input id="calibrateWr" type="checkbox" checked aria-label="Calibrate winter runoff"><span data-i18n="use_in_calibration">Use</span></label>
+                  </div>
+                  <div class="year-inputs">
+                    <input id="winterRunoffStartYear" aria-label="Winter runoff start year" type="number" min="1900" max="2100" value="2000">
+                    <span>-</span>
+                    <input id="winterRunoffEndYear" aria-label="Winter runoff end year" type="number" min="1900" max="2100" value="2010">
+                  </div>
+                  <small data-i18n="winter_runoff_hint">Set independently when winter flows are affected by human activities.</small>
+                  <label class="winter-months-field">
+                    <span class="field-label">
+                      <span data-i18n="winter_months">Winter months (WR)</span>
+                      <span class="help-wrap">
+                        <button type="button" class="help-button" aria-label="Winter months help" data-i18n-aria-label="help_aria_winter_months">?</button>
+                        <span class="help-popover hidden" data-i18n="winter_months_hint">Months of the winter-runoff (WR) observation used in calibration. Enter a list such as 11,12,1,2 or a range across the new year such as 10-3. An empty field uses the default 11,12,1,2.</span>
+                      </span>
+                    </span>
+                    <input id="winterMonths" type="text" inputmode="numeric" autocomplete="off" value="11,12,1,2" placeholder="11,12,1,2" aria-label="Winter months">
+                  </label>
+                </div>
+
+                <div class="year-card">
+                  <div class="year-title">
+                    <span data-i18n="snow_years">Snow years</span>
+                    <label class="year-toggle"><input id="calibrateScf" type="checkbox" checked aria-label="Calibrate snow cover"><span data-i18n="use_in_calibration">Use</span></label>
+                    <span class="help-wrap">
+                      <button type="button" class="help-button" aria-label="Snow years help" data-i18n-aria-label="help_aria_snow_years">?</button>
+                      <span class="help-popover hidden" data-i18n="snow_range_hint">MODIS available range: 2001-2025.</span>
+                    </span>
+                  </div>
+                  <div class="year-inputs">
+                    <input id="snowStartYear" type="number" min="2001" max="2025" value="2001">
+                    <span>-</span>
+                    <input id="snowEndYear" type="number" min="2001" max="2025" value="2010">
+                  </div>
+                </div>
+
+                <div class="year-card">
+                  <div class="year-title">
+                    <span data-i18n="gmb_years">Glacier GMB years</span>
+                    <label class="year-toggle"><input id="calibrateGmb" type="checkbox" checked aria-label="Calibrate glacier mass balance"><span data-i18n="use_in_calibration">Use</span></label>
+                    <span class="help-wrap">
+                      <button type="button" class="help-button" aria-label="GMB years help" data-i18n-aria-label="help_aria_gmb_years">?</button>
+                      <span class="help-popover hidden" data-i18n="gmb_range_hint">Hugonnet range: 2000-2020; the selected years are one period from 1 January of the first year to 1 January of the end year.</span>
+                    </span>
+                  </div>
+                  <div class="year-inputs">
+                    <input id="gmbStartYear" type="number" min="2000" max="2020" value="2000">
+                    <span>-</span>
+                    <input id="gmbEndYear" type="number" min="2000" max="2020" value="2011">
+                  </div>
+                  <small id="gmbPeriodsNote" class="range-note"></small>
+                  <label class="own-gmb-field">
+                    <span class="field-label" data-i18n="gmb_source_label">GMB observation</span>
+                    <select id="gmbSource">
+                      <option value="hugonnet" data-i18n="gmb_source_hugonnet">Hugonnet et al. (2021): geodetic, global, 2000-2020</option>
+                      <option value="barandun" data-i18n="gmb_source_barandun">Barandun et al. (2021): annual, Tien Shan and Pamir, 2000-2019</option>
+                    </select>
+                  </label>
+                  <small id="gmbSourceNote" class="range-note"></small>
+                  <button id="barandunMapBtn" type="button" class="text-button hidden" data-i18n="barandun_map_open">Show the Barandun coverage on a map</button>
+                  <label class="own-gmb-field">
+                    <span class="field-label">
+                      <span data-i18n="own_gmb_label">Own glacier mass balance (optional)</span>
+                      <span class="help-wrap">
+                        <button type="button" class="help-button" aria-label="Own glacier mass balance help" data-i18n-aria-label="help_aria_own_gmb">?</button>
+                        <span class="help-popover hidden" data-i18n="own_gmb_hint">CSV with one row per glacier: first column the RGI id of the chosen glacier outlines (RGI 6.0 or 7.0), then one column per period (2010 = one calendar year, 2000-2005 = mean of 2000-2004) in m w.e. per year, optional 2010_err columns (the calibration deadband ± err; blank = 0). Each glacier is calibrated separately against its own simulated balance, replacing Hugonnet. Only periods inside the GMB years are used.</span>
+                      </span>
+                    </span>
+                    <input id="ownGmbFile" type="file" accept=".csv,text/csv" aria-label="Own glacier mass balance table">
+                  </label>
+                  <small class="range-note own-gmb-format" data-i18n="own_gmb_format">Format: CSV, one row per glacier. First column RGIId, ids of the chosen glacier outlines: RGI 6.0 (e.g. RGI60-13.10707) or RGI 7.0 (e.g. RGI2000-v7.0-G-13-10707). One column per period: 2010 = the calendar year 2010 (1 January 2010 to 1 January 2011), 2000-2005 = the mean annual balance from 1 January 2000 to 1 January 2005 (2000-2004). Values in m w.e. per year. Optional column &lt;period&gt;_err (e.g. 2010_err): the uncertainty of that value in m w.e. per year. Calibration deadband = ± err exactly (blank = 0, no deadband). Periods shorter than 10 years get a warning.</small>
+                  <small id="ownGmbStatus" class="range-note"></small>
+                  <small id="ownGmbInventoryNote" class="range-note error" data-i18n="own_gmb_inventory_mismatch" hidden>The table's glacier ids must match the glacier outlines: RGI60-… ids need RGI 6.0, RGI2000-v7.0-G-… ids need RGI 7.0. Change the outlines in the data sources, or the table.</small>
+                  <button id="clearOwnGmbBtn" type="button" class="text-button hidden" data-i18n="own_gmb_remove">Remove this table</button>
+                </div>
+              </div>
+            </div>
+
+            <p id="jobError" class="form-message error"></p>
+            <div class="form-actions">
+              <button id="submitJobBtn" type="button" class="primary large-action" data-i18n="next_generate_boundary">Confirm</button>
+            </div>
+          </section>
+
+        </section>
+
+        <section id="guideView" class="view hidden">
+          <section class="panel guide-panel">
+            <div class="panel-header guide-panel-header">
+              <div>
+                <h1 data-i18n="guide_title">Quick guide</h1>
+                <p data-i18n="guide_hint">Choose a chapter on the left.</p>
+              </div>
+            </div>
+            <div class="guide-shell">
+              <article id="guideContent" class="guide-content markdown-body" aria-live="polite">
+                <p class="form-message" data-i18n="guide_loading">Loading guide...</p>
+              </article>
+            </div>
+          </section>
+        </section>
+
+        <section id="tasksView" class="view hidden">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h1 data-i18n="jobs">My jobs</h1>
+                <p data-i18n="jobs_hint">Review status, confirm boundaries, and download results.</p>
+              </div>
+              <button id="refreshBtn" type="button" data-i18n="refresh">Refresh</button>
+            </div>
+            <p id="jobsNotice" class="form-message"></p>
+            <div id="jobsList" class="jobs-list"></div>
+          </section>
+        </section>
+
+        <section id="adminView" class="view hidden">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h1 data-i18n="admin_title">Admin review</h1>
+                <p data-i18n="admin_hint">Signed-in administrator account can approve, terminate, and clean job records.</p>
+              </div>
+              <div class="admin-header-actions">
+                <label class="admin-search-label">
+                  <span data-i18n="admin_search">Search</span>
+                  <input id="adminSearchInput" type="search" data-i18n-placeholder="admin_search_placeholder" placeholder="Email, job name, or ID">
+                </label>
+                <label class="admin-filter-label">
+                  <span data-i18n="admin_status_filter">Status</span>
+                  <select id="adminStatusFilter">
+                    <option value="all" data-i18n="admin_filter_all">All statuses</option>
+                    <option value="waiting_admin_approval" data-i18n="waiting_admin_approval">Waiting for Admin Approval</option>
+                    <option value="processing" data-i18n="processing">Processing</option>
+                    <option value="completed" data-i18n="completed">Completed</option>
+                    <option value="rejected" data-i18n="rejected">Rejected</option>
+                  </select>
+                </label>
+                <button id="adminRefreshBtn" type="button" data-i18n="refresh">Refresh</button>
+              </div>
+            </div>
+            <section class="admin-overview" aria-live="polite">
+              <div class="admin-stat-grid">
+                <div><span data-i18n="admin_waiting">Waiting approval</span><strong id="adminWaitingCount">-</strong></div>
+                <div><span data-i18n="admin_queued">Queued</span><strong id="adminQueuedCount">-</strong></div>
+                <div><span data-i18n="admin_running">Running</span><strong id="adminRunningCount">-</strong></div>
+                <div><span data-i18n="admin_failed">Failed</span><strong id="adminFailedCount">-</strong></div>
+                <div><span data-i18n="admin_disk_used">Disk used</span><strong id="adminDiskUsed">-</strong></div>
+              </div>
+              <div class="admin-storage-row">
+                <span id="adminQueueSummary">-</span>
+                <span id="adminStorageSummary">-</span>
+                <span id="adminCacheSummary">-</span>
+                <span id="adminOverviewUpdated">-</span>
+              </div>
+              <details class="admin-user-usage">
+                <summary data-i18n="admin_user_usage">User storage and active jobs</summary>
+                <div id="adminUserUsageList" class="admin-user-usage-list"></div>
+              </details>
+              <details id="adminUploads" class="admin-user-usage">
+                <summary data-i18n="admin_uploads">Uploaded input data</summary>
+                <p id="adminUploadsSummary" class="range-note"></p>
+                <div id="adminUploadsList" class="admin-user-usage-list"></div>
+              </details>
+            </section>
+            <div class="maintenance-panel">
+              <div>
+                <strong data-i18n="maintenance_title">Maintenance mode</strong>
+                <p id="maintenanceStatusText" class="form-message" data-i18n="maintenance_status_unknown">Status unknown.</p>
+              </div>
+              <button id="maintenanceToggleBtn" type="button" data-i18n="maintenance_enable">Enable maintenance</button>
+            </div>
+            <div class="worker-limits-panel">
+              <div>
+                <strong data-i18n="worker_limits_title">Server workers</strong>
+                <p class="form-message" data-i18n="worker_limits_hint">How many tasks the website server runs at the same time. Raise only if the server has enough memory.</p>
+              </div>
+              <div class="worker-limits-fields">
+                <label><span data-i18n="worker_limit_active">Total running tasks</span><input id="workerLimitActive" type="number" min="1" step="1"></label>
+                <label><span data-i18n="worker_limit_boundary">Basin delineation</span><input id="workerLimitBoundary" type="number" min="1" step="1"></label>
+                <label><span data-i18n="worker_limit_job">Preprocessing / submission</span><input id="workerLimitJob" type="number" min="1" step="1"></label>
+                <button id="workerLimitsSaveBtn" type="button" data-i18n="worker_limits_save">Save</button>
+              </div>
+              <p id="workerLimitsStatus" class="form-message"></p>
+            </div>
+            <div class="admin-toolbar">
+              <label class="admin-select-all">
+                <input id="adminSelectAll" type="checkbox">
+                <span data-i18n="admin_select_all">Select visible jobs</span>
+              </label>
+              <div class="admin-cleanup-actions">
+                <button id="adminCleanupLocalBtn" type="button" data-i18n="admin_cleanup_local">Delete local large files</button>
+                <button id="adminCleanupRemoteBtn" type="button" data-i18n="admin_cleanup_remote">Delete HPC directories</button>
+                <button id="adminCleanupGeneratedExpiredBtn" type="button" data-i18n="admin_cleanup_generated_expired">Clear expired generated files</button>
+                <button id="adminCleanupGeneratedAllBtn" type="button" class="danger" data-i18n="admin_cleanup_generated_all">Clear all generated files</button>
+                <button id="adminCleanupCachesBtn" type="button" data-i18n="admin_cleanup_caches">Clear caches</button>
+                <button id="adminDeleteSelectedBtn" type="button" class="danger" data-i18n="admin_delete_selected">Delete job records</button>
+              </div>
+              <p id="adminActionNotice" class="form-message"></p>
+            </div>
+            <div id="adminList" class="jobs-list"></div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <div id="processingOverlay" class="processing-overlay hidden" aria-live="polite" aria-busy="true">
+      <div class="processing-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <h2 data-i18n="processing_title">Please wait</h2>
+        <p id="processingOverlayText" data-i18n="processing_boundary_body">Hydro2Go is delineating the basin according to the selected model resolution. This usually takes no more than 3 minutes.</p>
+        <div class="processing-progress" aria-hidden="true"><span></span></div>
+        <p class="processing-subhint" data-i18n="processing_resolution_hint">Higher model resolution usually takes longer.</p>
+        <button id="queueOverlayCloseBtn" type="button" class="primary hidden" data-i18n="queue_overlay_close">View My Jobs</button>
+      </div>
+    </div>
+
+    <div id="authModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" aria-describedby="authModalHint">
+      <div class="modal-card auth-modal-card" tabindex="-1">
+        <div class="modal-header">
+          <div>
+            <h2 id="authModalTitle">Sign in</h2>
+            <p id="authModalHint"></p>
+          </div>
+          <button id="closeAuthBtn" type="button" class="icon-button" data-i18n-aria-label="close_dialog" aria-label="Close">×</button>
+        </div>
+        <p id="authMaintenanceNotice" class="auth-notice hidden" role="status" data-i18n="auth_maintenance"></p>
+        <div id="emailAuthPanel">
+          <div id="authTabs" class="auth-tabs" role="tablist" aria-label="Account access" data-i18n-aria-label="account_access">
+            <button id="authLoginTab" type="button" role="tab" aria-selected="true" aria-controls="loginForm" data-auth-tab="login" data-i18n="login">Login</button>
+            <button id="authRegisterTab" type="button" role="tab" aria-selected="false" aria-controls="registerForm" tabindex="-1" data-auth-tab="register" data-i18n="register">Register</button>
+          </div>
+          <form id="loginForm" class="auth-panel" novalidate aria-label="Login" data-i18n-aria-label="login">
+            <label><span data-i18n="email">Email</span><input id="email" name="email" type="email" autocomplete="username" required maxlength="254"></label>
+            <div class="auth-field">
+              <label for="password" data-i18n="password">password</label>
+              <div class="password-input">
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+                <button type="button" class="password-toggle" data-password-toggle="password" aria-controls="password" aria-pressed="false" data-i18n="show_password">Show</button>
+              </div>
+            </div>
+            <button id="forgotPasswordBtn" type="button" class="text-button auth-link" data-i18n="forgot_password">Forgot password</button>
+            <button id="loginBtn" type="submit" class="primary modal-primary" data-i18n="login">Login</button>
+          </form>
+          <form id="registerForm" class="auth-panel hidden" novalidate aria-label="Register" data-i18n-aria-label="register">
+            <label><span data-i18n="email">Email</span><input id="registerEmail" name="email" type="email" autocomplete="email" required maxlength="254"></label>
+            <div class="auth-field">
+              <label for="registerPassword" data-i18n="password">password</label>
+              <div class="password-input">
+                <input id="registerPassword" name="registerPassword" type="password" autocomplete="new-password" required maxlength="128" aria-describedby="registerPasswordHint">
+                <button type="button" class="password-toggle" data-password-toggle="registerPassword" aria-controls="registerPassword" aria-pressed="false" data-i18n="show_password">Show</button>
+              </div>
+            </div>
+            <p id="registerPasswordHint" class="password-note password-rule" data-i18n="password_rules" aria-live="polite"></p>
+            <label><span data-i18n="display_name_optional">Display name (optional)</span><input id="displayName" name="name" type="text" autocomplete="nickname" maxlength="100"></label>
+            <button id="registerBtn" type="button" data-i18n="send_code">Send verification code</button>
+            <p id="verificationSendStatus" class="form-message" role="status"></p>
+            <section id="registrationCodeStep" class="register-step hidden" aria-labelledby="verifyCodeStepTitle">
+              <strong id="verifyCodeStepTitle" data-i18n="verify_code_step">Enter the verification code</strong>
+              <label><span data-i18n="verification_code">Verification code</span><input id="verificationCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-describedby="registerCodeHelp" disabled required></label>
+              <p id="registerCodeHelp" class="password-note" data-i18n="code_help"></p>
+              <button id="verifyEmailBtn" type="submit" class="primary" data-i18n="complete_registration">Complete registration</button>
+            </section>
+          </form>
+          <div id="recoveryPanel" class="auth-panel hidden">
+            <form id="resetRequestForm" class="auth-panel" novalidate>
+              <label><span data-i18n="email">Email</span><input id="resetEmail" name="email" type="email" autocomplete="email" required maxlength="254"></label>
+              <button id="requestPasswordResetBtn" type="submit" data-i18n="send_reset_code">Send reset code</button>
+              <p id="resetSendStatus" class="form-message" role="status"></p>
+            </form>
+            <form id="resetPasswordForm" class="auth-panel register-step hidden" novalidate>
+              <label><span data-i18n="verification_code">Verification code</span><input id="resetCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required aria-describedby="resetCodeHelp"></label>
+              <p id="resetCodeHelp" class="password-note" data-i18n="code_help"></p>
+              <div class="auth-field">
+              <label for="newPassword" data-i18n="new_password">new_password</label>
+              <div class="password-input">
+                <input id="newPassword" name="newPassword" type="password" autocomplete="new-password" required maxlength="128" aria-describedby="resetPasswordHint">
+                <button type="button" class="password-toggle" data-password-toggle="newPassword" aria-controls="newPassword" aria-pressed="false" data-i18n="show_password">Show</button>
+              </div>
+            </div>
+              <p id="resetPasswordHint" class="password-note password-rule" data-i18n="password_rules" aria-live="polite"></p>
+              <div class="auth-field">
+              <label for="confirmResetPassword" data-i18n="confirm_password">confirm_password</label>
+              <div class="password-input">
+                <input id="confirmResetPassword" name="confirmResetPassword" type="password" autocomplete="new-password" required maxlength="128">
+                <button type="button" class="password-toggle" data-password-toggle="confirmResetPassword" aria-controls="confirmResetPassword" aria-pressed="false" data-i18n="show_password">Show</button>
+              </div>
+            </div>
+              <button id="resetPasswordBtn" type="submit" class="primary" data-i18n="reset_password">Reset password</button>
+            </form>
+          </div>
+          <form id="changePasswordForm" class="auth-panel hidden" novalidate>
+            <p id="changePasswordEmail" class="auth-account"></p>
+            <div class="auth-field">
+              <label for="currentPassword" data-i18n="current_password">current_password</label>
+              <div class="password-input">
+                <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required>
+                <button type="button" class="password-toggle" data-password-toggle="currentPassword" aria-controls="currentPassword" aria-pressed="false" data-i18n="show_password">Show</button>
+              </div>
+            </div>
+            <div class="auth-field">
+              <label for="changeNewPassword" data-i18n="new_password">new_password</label>
+              <div class="password-input">
+                <input id="changeNewPassword" name="changeNewPassword" type="password" autocomplete="new-password" required maxlength="128" aria-describedby="changePasswordHint">
+                <button type="button" class="password-toggle" data-password-toggle="changeNewPassword" aria-controls="changeNewPassword" aria-pressed="false" data-i18n="show_password">Show</button>
+              </div>
+            </div>
+            <p id="changePasswordHint" class="password-note password-rule" data-i18n="password_rules" aria-live="polite"></p>
+            <div class="auth-field">
+              <label for="confirmChangePassword" data-i18n="confirm_password">confirm_password</label>
+              <div class="password-input">
+                <input id="confirmChangePassword" name="confirmChangePassword" type="password" autocomplete="new-password" required maxlength="128">
+                <button type="button" class="password-toggle" data-password-toggle="confirmChangePassword" aria-controls="confirmChangePassword" aria-pressed="false" data-i18n="show_password">Show</button>
+              </div>
+            </div>
+            <p class="password-note" data-i18n="password_logout_notice"></p>
+            <button id="changePasswordBtn" type="submit" class="primary" data-i18n="save_password">Save password</button>
+            <button id="changePasswordRecoveryBtn" type="button" class="text-button" data-i18n="no_current_password">Forgot your current password? Use email recovery.</button>
+          </form>
+          <button id="backToLoginBtn" type="button" class="text-button hidden" data-i18n="back_to_login">Back to login</button>
+        </div>
+        <div id="googleSignInPanel" class="google-signin-panel hidden">
+          <div class="auth-divider"><span data-i18n="or_continue_google">Or continue with Google</span></div>
+          <div id="googleSignInButton"></div>
+        </div>
+        <button id="emailAuthToggleBtn" type="button" class="text-button email-auth-toggle hidden" data-i18n="use_email_instead">Use email instead</button>
+        <p id="authBusyStatus" class="form-message hidden" role="status" data-i18n="auth_working">Please wait…</p>
+        <p id="authResult" class="form-message" role="status" aria-live="polite" aria-atomic="true"></p>
+      </div>
+    </div>
+
+    <div id="boundaryReviewModal" class="modal hidden boundary-review-modal" role="dialog" aria-modal="true" aria-labelledby="boundaryReviewTitle">
+      <div class="modal-card boundary-modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 data-i18n="check_boundary">Check boundary</h2>
+          </div>
+          <button id="closeBoundaryBtn" type="button" class="icon-button" aria-label="Close">×</button>
+        </div>
+        <div id="boundaryEditBar" class="boundary-edit-bar hidden" role="group" aria-labelledby="boundaryEditHelp">
+          <p id="boundaryEditHelp" class="boundary-edit-help" data-i18n="boundary_edit_help">Drag a vertex to move it, drag a midpoint to add one, click or tap a vertex to delete it.</p>
+          <p id="boundaryEditStatus" class="boundary-edit-status" role="status"></p>
+          <div class="boundary-edit-buttons">
+            <button id="boundaryEditUndoBtn" type="button" data-i18n="boundary_edit_undo">Undo</button>
+            <button id="boundaryEditDiscardBtn" type="button" data-i18n="boundary_edit_discard">Discard changes</button>
+            <button id="boundaryEditExitBtn" type="button" data-i18n="boundary_edit_exit">Exit editing</button>
+            <button id="boundaryEditSaveBtn" type="button" class="success" data-i18n="boundary_edit_save">Save and regenerate</button>
+          </div>
+        </div>
+        <div class="preview-layout boundary-review-layout">
+          <div id="boundaryMap" class="boundary-map"></div>
+          <aside class="boundary-summary">
+            <div class="grid-cell-line">
+              <span id="summaryGridCellsLabel" data-i18n="grid_cells">Grid cells</span>
+              <strong id="summaryGridCells">-</strong>
+            </div>
+            <dl>
+              <div>
+                <dt data-i18n="area">Area</dt>
+                <dd id="summaryArea">-</dd>
+              </div>
+              <div>
+                <dt data-i18n="resolution">Resolution</dt>
+                <dd id="summaryResolution">-</dd>
+              </div>
+              <div>
+                <dt data-i18n="outlet">Outlet</dt>
+                <dd id="summaryOutlet">-</dd>
+              </div>
+            </dl>
+            <p id="outletReviewDetails" class="hidden" style="white-space: pre-line"></p>
+            <div class="boundary-confirm-callout">
+              <h2 id="boundaryReviewTitle" class="boundary-review-title" data-i18n="boundary_review_title">Does this boundary look correct?</h2>
+              <p data-i18n="boundary_preview_hint">Check the intended river, main glacier contribution area and neighboring basins. Small ridge or grid-edge differences are acceptable. If the main extent is wrong, edit the outlet or upload your boundary.</p>
+            </div>
+          </aside>
+        </div>
+        <section id="dataUploadReview" class="data-upload-review hidden" aria-labelledby="dataUploadReviewTitle">
+          <h3 id="dataUploadReviewTitle" data-i18n="data_upload_review_title">Your own input data</h3>
+          <p data-i18n="data_upload_review_hint">Upload the files you chose in the data sources. Each file is checked against this basin and the model years; the job can be submitted when all are accepted.</p>
+          <div id="dataUploadReviewList"></div>
+          <p id="dataUploadRetention" class="data-upload-format"></p>
+        </section>
+        <p id="boundaryBarandunNote" class="range-note" data-i18n="barandun_review_note" hidden>Blue dashed line: the area of the Barandun glaciers. A basin whose Barandun glaciers hold less than 10 % of its glacier area uses Hugonnet instead.</p>
+        <p id="boundaryError" class="form-message" role="alert"></p>
+        <div class="boundary-modal-actions">
+          <a id="downloadReviewBoundary" href="#" data-i18n="download_shp">Download SHP</a>
+          <button id="editBoundaryOnMapBtn" type="button" class="hidden" data-i18n="boundary_edit_start">Edit on map</button>
+          <label for="replacementBoundaryFile" data-i18n="upload_own_boundary">Upload my boundary</label>
+          <input id="replacementBoundaryFile" type="file" accept=".zip,.geojson,.json" aria-label="Upload my boundary">
+          <button id="uploadBoundaryBtn" type="button" data-i18n="upload_boundary_preview">Upload and preview</button>
+          <button id="editBoundaryBtn" type="button" data-i18n="edit_parameters">Back to edit</button>
+          <button id="confirmBoundaryBtn" type="button" class="success" data-i18n="submit_confirmed_job">Boundary is correct, submit job</button>
+        </div>
+        <p id="boundaryUploadNotice" role="status"></p>
+      </div>
+    </div>
+
+    <div id="barandunMapModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="barandunMapTitle">
+      <div class="modal-card barandun-map-card" tabindex="-1">
+        <div class="modal-header">
+          <div>
+            <h2 id="barandunMapTitle" data-i18n="barandun_map_title">Barandun et al. (2021) coverage</h2>
+            <p id="barandunMapHint"></p>
+          </div>
+          <button id="closeBarandunMapBtn" type="button" class="icon-button" data-i18n-aria-label="close_dialog" aria-label="Close">×</button>
+        </div>
+        <div id="barandunMap" class="barandun-map"></div>
+        <p id="barandunMapError" class="form-message" role="alert"></p>
+      </div>
+    </div>
+
+    <div id="advancedOptionsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="advancedOptionsTitle">
+      <div class="modal-card advanced-options-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="advancedOptionsTitle" data-i18n="advanced_options_title">Advanced options</h2>
+            <p data-i18n="advanced_options_hint">Optional. The defaults suit most basins.</p>
+          </div>
+          <button id="closeAdvancedOptionsBtn" type="button" class="icon-button" aria-label="Close">×</button>
+        </div>
+        <div class="advanced-options-tabs" role="tablist">
+          <button id="advancedTabDelineation" type="button" role="tab" aria-selected="true" aria-controls="delineationAdvanced" data-advanced-tab="delineationAdvanced" data-i18n="advanced_tab_delineation">Basin delineation</button>
+          <button id="advancedTabParameters" type="button" role="tab" aria-selected="false" aria-controls="parameterAdvanced" data-advanced-tab="parameterAdvanced" data-i18n="advanced_tab_parameters">Model parameters</button>
+          <button id="advancedTabGlacier" type="button" role="tab" aria-selected="false" aria-controls="glacierAdvanced" data-advanced-tab="glacierAdvanced" data-i18n="advanced_tab_glacier">Glacier</button>
+        </div>
+        <div class="advanced-options-panels">
+          <section id="delineationAdvanced" class="advanced-options-body" role="tabpanel" aria-labelledby="advancedTabDelineation">
+            <label><span data-i18n="small_basin_method">Small glacier basins</span>
+              <select id="smallBasinDelineation">
+                <option value="merit" data-i18n="small_basin_merit">MERIT native flow directions (~90 m, default)</option>
+                <option value="dem" data-i18n="small_basin_dem">Local DEM (SRTM 90 m)</option>
+                <option value="off" data-i18n="small_basin_off">Off: MERIT-Basins vector delineation only</option>
+              </select>
+            </label>
+            <p data-i18n="small_basin_help">Used when the outlet drains a small glaciated headwater. Both MERIT and the SRTM DEM are 3″ data and can miss sub-km² glacier catchments; if the preview is wrong, upload your own boundary in the review step.</p>
+            <p data-i18n="small_basin_dem_grid_hint">Local DEM builds only at a 90 m model resolution, for basins up to 10000 model cells (about 81 km²); MERIT and Off use the general limit of 1000 cells.</p>
+              <h3 data-i18n="dem_constraints">Boundary: glacier and upstream river constraints</h3>
+                        <label><span data-i18n="dem_mode">Boundary method</span>
+                          <select id="delineationMode">
+                            <option value="gauge" data-i18n="dem_default">Default outlet delineation</option>
+                            <option value="upstream_points" data-i18n="dem_points">Local DEM with upstream points</option>
+                            <option value="glacier_target" data-i18n="dem_glacier">MERIT with target glacier</option>
+                          </select>
+                        </label>
+                        <div id="delineationPointFields" class="hidden">
+                          <p data-i18n="dem_points_help">Enter points on known upstream river channels, one longitude, latitude pair per line. Required points must drain to the selected outlet; excluded points must not. The outlet coordinates become a search anchor. To retain both a main river and a tributary, add an upstream point on each. Constraints do not independently validate the boundary.</p>
+                          <label><span data-i18n="dem_required">Required upstream points</span>
+                            <textarea id="requiredUpstreamPoints" rows="3" placeholder="71.5100, 37.5100"></textarea>
+                          </label>
+                          <label><span data-i18n="dem_excluded">Excluded upstream points (optional)</span>
+                            <textarea id="excludedUpstreamPoints" rows="3" placeholder="71.5200, 37.5200"></textarea>
+                          </label>
+                          <label><span data-i18n="dem_point_radius">Point snapping radius (m)</span>
+                            <input id="upstreamPointSnapRadius" type="number" min="1" step="any" placeholder="500">
+                          </label>
+                          <p data-i18n="dem_point_radius_help">Each point moves to the cell with the largest drainage area within this distance, so that it lands on the channel. Blank = 500 m; 200 to 1000 m suits most points. Too large, and a point near a confluence can jump to the bigger river.</p>
+                          <label><span data-i18n="dem_outlet_radius">Maximum outlet search radius (m)</span>
+                            <input id="outletSearchRadius" type="number" min="1" max="3999" step="any" placeholder="1000">
+                          </label>
+                          <p data-i18n="dem_outlet_radius_help">How far from the outlet coordinates the model outlet may be placed. Blank = 1000 m. It must be less than 4000 m, the smallest DEM window of the delineation.</p>
+                          <p data-i18n="dem_resolution_hint">Uses the configured DEM and delineation grid. Model builds currently require the same grid. Unsatisfied constraints stop delineation.</p>
+                          <p data-i18n="dem_points_grid_hint">Builds only at a 90 m model resolution, for basins up to 10000 model cells (about 81 km²).</p>
+                        </div>
+                        <div id="delineationGlacierFields" class="hidden">
+                          <p data-i18n="dem_glacier_help">Find the nearest ice-free outlet draining the requested fraction of a target glacier within the search radius. Coordinates become a search anchor. Some glaciers drain through multiple outlets; unsatisfied constraints stop delineation.</p>
+                          <label><span data-i18n="dem_glacier_id">Target glacier (RGI 6.0 or 7.0 ID)</span>
+                            <input id="targetGlacierId" type="text" placeholder="RGI60-13.23928">
+                          </label>
+                          <div class="glacier-pick-row">
+                            <button id="pickGlacierOnMapBtn" type="button" data-i18n="glacier_pick_on_map">Pick on map</button>
+                            <span id="targetGlacierSummary" class="glacier-pick-summary" aria-live="polite"></span>
+                          </div>
+                          <label><span data-i18n="dem_glacier_fraction">Minimum glacier contribution (0–1)</span>
+                            <input id="targetGlacierFraction" type="number" min="0.001" max="1" step="any" placeholder="0.90">
+                          </label>
+                          <label><span data-i18n="dem_outlet_radius">Maximum outlet search radius (m)</span>
+                            <input id="glacierOutletSearchRadius" type="number" min="1" step="any" placeholder="2000">
+                          </label>
+                          <p data-i18n="dem_glacier_defaults">Blank contribution = 0.90; blank search radius = 2000 m.</p>
+                          <p data-i18n="dem_resolution_hint">Uses the configured DEM and delineation grid. Model builds currently require the same grid. Unsatisfied constraints stop delineation.</p>
+                        </div>
+          </section>
+          <section id="parameterAdvanced" class="advanced-options-body hidden" role="tabpanel" aria-labelledby="advancedTabParameters">
+            <h3 data-i18n="forcing_interpolation_heading">Forcing interpolation</h3>
+            <label><span data-i18n="prcp_resample_meth">Precipitation interpolation</span>
+              <select id="prcpResampleMeth">
+                <option value="nearest" data-i18n="prcp_resample_nearest">Nearest neighbour: keeps the source cell values (default)</option>
+                <option value="bilinear" data-i18n="prcp_resample_bilinear">Bilinear: smoother across source cell edges</option>
+              </select>
+            </label>
+            <p data-i18n="prcp_resample_help">Applies to every precipitation source, uploaded files included. Bilinear does not keep the source cell totals exactly; it helps most when the source grid is much coarser than the model grid. The reference elevation of the precipitation gradient uses the same method.</p>
+            <label><span data-i18n="tem_resample_meth">Temperature interpolation</span>
+              <select id="temResampleMeth">
+                <option value="bilinear" data-i18n="tem_resample_bilinear">Bilinear: smooth across source cell edges (default)</option>
+                <option value="nearest" data-i18n="tem_resample_nearest">Nearest neighbour: keeps the source cell values</option>
+              </select>
+            </label>
+            <p data-i18n="tem_resample_help">Applies to every temperature source, uploaded files included. The reference elevation of the lapse-rate correction uses the same method.</p>
+            <label><span data-i18n="t_lapse_rate_per_100m">Temperature lapse rate (°C per 100 m, positive)</span>
+              <input id="tLapseRatePer100m" type="text" inputmode="decimal" autocomplete="off" placeholder="0.65">
+            </label>
+            <p data-i18n="t_lapse_rate_help">How much colder it gets per 100 m higher: enter a positive number, no minus sign. Blank = 0.65 (default); allowed 0.3 to 0.9. Used by every run while TLAPSE is fixed; when TLAPSE is calibrated it is the starting value. Glacier cells keep their own monthly lapse rate. Not available for uploaded temperature with the elevation correction off.</p>
+            <label><span data-i18n="upload_elevation_correction">Elevation correction of uploaded forcing</span>
+              <select id="uploadElevationCorrection">
+                <option value="on" data-i18n="upload_elevation_correction_on">On: lapse rate and precipitation gradient from the reference elevation (default)</option>
+                <option value="off" data-i18n="upload_elevation_correction_off">Off: the values are already valid at the model cell elevation</option>
+              </select>
+            </label>
+            <p data-i18n="upload_elevation_correction_help">Only for uploaded precipitation or temperature. On, the model adjusts the uploaded values from their reference elevation (the orog/z variable of the file, else the SRTM mean of each forcing cell) to each model cell. Choose off only for data already downscaled to the model terrain; PG and TLAPSE of that input cannot be calibrated then.</p>
+            <p data-i18n="parameter_table_help">Initial values are used by every model run; the range and the Calibrate switch apply to automatic calibration (PEST units, except PG in % per 100 m and TLAPSE in °C per 100 m). Forcing corrections (PCF, GPCF, PG, TEM, TLAPSE) take their initial value from the forcing data. PG is fixed at 0 (no elevation redistribution); ticked, it is calibrated from 0.1 % to 35 % per 100 m (log), starting at 2 %.</p>
+            <p class="range-note" data-i18n="parameter_range_locked">The lower and upper bounds are fixed to keep the parameters correct and cannot be changed.</p>
+            <div class="parameter-table-wrap">
+              <table id="parameterTable" class="parameter-table">
+                <thead><tr>
+                  <th data-i18n="parameter_col_name">Parameter</th>
+                  <th data-i18n="parameter_col_unit">Unit</th>
+                  <th data-i18n="parameter_col_calibrate">Calibrate</th>
+                  <th data-i18n="parameter_col_initial">Initial</th>
+                  <th data-i18n="parameter_col_low">Lower</th>
+                  <th data-i18n="parameter_col_up">Upper</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+          <section id="glacierAdvanced" class="advanced-options-body hidden" role="tabpanel" aria-labelledby="advancedTabGlacier">
+            <h3 data-i18n="glacier_geometry_heading">Glacier geometry</h3>
+            <label><span data-i18n="glacier_area_method">Annual glacier area change</span>
+              <select id="glacierAreaMethod">
+                <option value="delta_h" data-i18n="glacier_area_delta_h">Δh curves, Huss et al. 2010 (default)</option>
+                <option value="va_glacier" data-i18n="glacier_area_va_glacier">Volume-area scaling of the whole glacier</option>
+                <option value="row" data-i18n="glacier_area_row">Volume-area scaling of each glacier row (SPHY scheme)</option>
+              </select>
+            </label>
+            <p data-i18n="glacier_area_method_help">Area never grows in any method. Δh spreads the net loss of a glacier over its rows with empirical curves; at coarse grids the area falls in blocks, so use it for basin totals, not for the retreat of one glacier.</p>
+            <label><span data-i18n="glacier_freeze_until_year">Keep the glacier geometry fixed until the year</span>
+              <input id="glacierFreezeUntilYear" type="text" inputmode="numeric" autocomplete="off" placeholder="2000">
+            </label>
+            <p data-i18n="glacier_freeze_help">Blank = off (default). Area stays at the inventory until 1 January of this year, and through the spin-up the ice does too; melt, runoff and recharge are still simulated. Allowed from the simulation start year to the year after the simulation end year.</p>
+            <h3 data-i18n="scf_observation_heading">Snow cover observation</h3>
+            <label><span data-i18n="scf_min_valid_fraction">Smallest clear-sky share of a month</span>
+              <input id="scfMinValidFraction" type="text" inputmode="decimal" autocomplete="off" placeholder="0.4">
+            </label>
+            <p data-i18n="scf_min_valid_fraction_help">Months with a smaller clear-sky share are left out of the snow cover calibration. Blank = 0.4 (default); allowed 0 to 0.9; 0 keeps every month. Used only when snow cover is calibrated.</p>
+          </section>
+        </div>
+        <p id="advancedOptionsError" role="alert"></p>
+        <div class="advanced-options-actions">
+          <button id="resetAdvancedOptionsBtn" type="button" data-i18n="advanced_options_reset">Restore defaults of this tab</button>
+          <button id="doneAdvancedOptionsBtn" type="button" class="primary" data-i18n="advanced_options_done">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="adminJobModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminJobModalTitle">
+      <div class="modal-card admin-job-modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="adminJobModalTitle" data-i18n="admin_job_details">Job details</h2>
+            <p id="adminJobModalSubtitle"></p>
+          </div>
+          <button id="closeAdminJobModalBtn" type="button" class="icon-button" aria-label="Close">×</button>
+        </div>
+        <div id="adminHpcDetails" class="admin-hpc-details"></div>
+        <section class="admin-warning-list">
+          <h3 data-i18n="admin_preprocess_warnings">Preprocessing warnings</h3>
+          <ul id="adminPreprocessWarnings"><li>-</li></ul>
+        </section>
+        <div class="admin-log-grid">
+          <section><h3 data-i18n="admin_error_summary">Error summary</h3><pre id="adminErrorSummary">-</pre></section>
+          <section><h3 data-i18n="admin_preprocess_log">Preprocess log</h3><pre id="adminPreprocessLog">-</pre></section>
+          <section><h3 data-i18n="admin_hpc_log">HPC log</h3><pre id="adminHpcLog">-</pre></section>
+          <section><h3 data-i18n="admin_boundary_log">Boundary log</h3><pre id="adminBoundaryLog">-</pre></section>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="/static/app.js?v=1.0"></script>
+  </body>
+</html>

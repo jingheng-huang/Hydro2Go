@@ -1,0 +1,25 @@
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Editors and operating system
+.DS_Store
+.vscode/
+.idea/
+
+# Local environments
+.venv/
+.env
+node_modules/
+
+# Local database and cache links (see docs/reference.md)
+TP_database_hydro2go
+cachefolder
+
+# Website state (website/README.md)
+website/data/
+
+# Build outputs (MAP_FOLDER of hydromodel_config.py)
+map/
+dist/

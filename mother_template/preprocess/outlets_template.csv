@@ -1,0 +1,2 @@
+id,lat,lng,prepare_sphy_observations,runoff_data_path,group,runoff_yrs,wr_yrs,scf_yrs,gmb_yrs,runoff_val_yrs,wr_val_yrs,scf_val_yrs,gmb_val_yrs,ys,ye,spinupyears,forcing_cut,model_res,winter_months,scf_bands,calibrate_tr,calibrate_wr,calibrate_scf,calibrate_gmb,use_own_gmb_obs,use_own_boundary,notes
+Gunt,37.492,71.557,yes,/path/to/Gunt_Khorog_daily.csv,,2001-2013,2001-2005,2001-2015,2000-2015,,,,,1995,,5,,10000,"11,12,1,2",,yes,yes,yes,yes,,,Khorog gauge; daily discharge in m3/s

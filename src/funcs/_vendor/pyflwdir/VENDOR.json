@@ -1,0 +1,26 @@
+{
+  "package": "pyflwdir",
+  "version": "0.5.11",
+  "upstream": "https://github.com/Deltares/pyflwdir",
+  "license": "MIT",
+  "source": "Unmodified Python source from the installed pyflwdir 0.5.11 distribution",
+  "sha256": {
+    "__init__.py": "da6972670f2355fa725142764212374a398464edf3136d753ef18e328a3da1bf",
+    "arithmetics.py": "0ddc8f2107e92308f21f4b64d68f1e6b025f221782f13053a0c434be480a0cac",
+    "basins.py": "f6f038ef1f767cbfe0f38373337d513905464c6c7029538bf5d1f97a6ee88c5a",
+    "core.py": "f53c03b1a5ccc7baeec506294ac87a5f80ca366f0d729fd8d7ebe0a793b32955",
+    "core_conversion.py": "e56cc1d2d1f4d112f6ad725ebb9d1220e5ab813317e0f0a9ccdbf4d422c329c6",
+    "core_d8.py": "8abb83dc7070df75f1bc2b22217f8e4b9a867d6b27a2b4b6fa1400dd55478aca",
+    "core_ldd.py": "c0f6917db6f6947622ee520056442a32b6a32dbfbe0ecea078b42259cf498c94",
+    "core_nextxy.py": "2fb46f20c310909cb9663e350520a02760cccdef6e788bea308d507f8015bad0",
+    "dem.py": "f4696c65292e5cecf6c43753993f93e7a11bb4f7a66809b294df9e8acb2ec823",
+    "flwdir.py": "85e43a50c198722627527959d544d689cacecdf4519b84f55ba3c1aca6938a7c",
+    "gis_utils.py": "373fdb3f13013d0d0be2566644ae130f5be889e6c373452373810a321cf28d20",
+    "pyflwdir.py": "0efec5cc79712e81f42cdfa41d97a431208fa3cdc7d6c7763735737cf6a9778f",
+    "regions.py": "03bd16ae47065c050811a8e716bbe2392bda0efc69141eebff1685793750ee61",
+    "rivers.py": "c6a1149115c716d6f4eee112302375d70295d58a72d180b625608541f0203fc5",
+    "streams.py": "88d790e046040101a31780df018365ef379bc60ed374bbbbb7a1ca13728d63c0",
+    "subgrid.py": "248a6123db72aff907de88242db5db1dff2f684ce8558c6e4878d279539c6aa5",
+    "upscale.py": "5ce96d89ac0e1aaf02d4f758c681a764ddac4e1f74bf48e6c4863e93c06c0a73"
+  }
+}

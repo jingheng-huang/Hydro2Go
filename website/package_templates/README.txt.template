@@ -1,0 +1,68 @@
+Hydro2Go SPHY model: {{JOB_NAME}}
+
+============================================================
+How to use
+============================================================
+1. Unzip the WHOLE package first (Windows: right-click the zip > Extract All;
+   never start anything from inside the zip) into a short folder on this
+   computer that no cloud service syncs, one folder per package, e.g.
+     Windows        C:\Hydro2Go\<package>
+     macOS, Linux   ~/Hydro2Go/<package>
+   Folders synced by OneDrive, iCloud or Dropbox clash with the many files the
+   model and the calibration write, and Windows limits the length of file
+   paths. Another package (e.g. of your group) goes next to this one. The zip
+   can be deleted afterwards.
+2. Start the launcher for your computer:
+     Windows   double-click Run-Windows.bat
+               If SmartScreen warns, click "More info" and then "Run anyway".
+     macOS     double-click Run-macOS.command
+               The first time macOS may block it: open System Settings >
+               Privacy & Security and click "Open Anyway" (or right-click > Open).
+     Linux     run ./run-linux.sh in a terminal
+3. Type 1 and press Enter to run the model.{{CALIBRATION_MENU_LINE}}
+   Type 3 to open the course notebooks in your web browser (see below).
+4. The results appear in the results folder.
+
+The first start prepares the Python runtime once (Windows and Apple Silicon
+Macs: a download of about {{RUNTIME_DOWNLOAD_SIZE}}; Linux and Intel Macs: installed from
+model/environment.yml, several minutes). Later starts begin at once. The
+runtime is shared by all Hydro2Go packages on the computer and needs no
+administrator rights:
+  Windows   %LOCALAPPDATA%\Hydro2Go\runtime
+  macOS     ~/Library/Application Support/Hydro2Go/runtime
+  Linux     ~/.local/share/hydro2go/runtime
+Without internet access, download the runtime file for your computer from
+{{RUNTIME_URL}}
+on another computer and put it next to the launcher.
+
+============================================================
+Change the model
+============================================================
+Edit model_settings.cfg (a text file) and run the model again. The settings
+of every run are kept in model/Runmodel/diagnostics.
+{{CALIBRATION_SECTION}}
+============================================================
+Course notebooks
+============================================================
+notebooks/ holds the notebooks of the Hydro2Go course (Day1 to Day5) and h2g.py,
+the functions they call. Start the launcher and type 3: Jupyter starts with the
+Python runtime of the package and opens the notebooks in your web browser (if
+it does not, open the address http://127.0.0.1:8888/tree shown in the window).
+Run the cells from top to bottom with Shift + Enter; every notebook works on
+this package. Keep the launcher window open while you work; to stop Jupyter,
+press Ctrl+C in that window (twice on macOS and Linux) or close it. Only this
+computer can open the notebooks (address 127.0.0.1).
+
+============================================================
+What is in the package
+============================================================
+model_settings.cfg   the model settings
+notebooks/           the course notebooks (Day*.ipynb) and h2g.py
+results/             model_output: the output of the latest model run{{CALIBRATION_RESULTS_LINE}}{{CALIBRATION_WINDOWS_LINE}}
+model/               everything the launcher uses: the SPHY model and its inputs
+                     (Runmodel), basinboundary (basin outline shapefile),{{OBSERVATIONS_LINE}}
+                     environment.yml (the Python packages) and hydro2go.py
+                     (the launcher program; "python model/hydro2go.py run" also
+                     works in your own Python environment)
+
+{{PACKAGE_SCOPE_LINE}}

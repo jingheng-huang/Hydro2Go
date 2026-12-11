@@ -1,0 +1,33 @@
+names,sections,unit,description,model_low,model_up,NAME,PARTRANS,changeway,initial,low,up,group,scale,offset
+SubDepthFlat,SOILPARS,mm,Subsoil layer depth,300,1000,sub_heit,fixed,factor,600,300,1000,soildep,1,0
+RootDepthFlat,SOILPARS,mm,Root-zone layer depth,50,2000,root_heit,log,factor,180,50,2000,soildep,1,0
+CapRiseMax,SOILPARS,mm d-1,Maximum capillary rise from subsoil to root zone,1,5,cap_max,fixed,factor,1.01,1,5,soil_cap,1,0
+RootDrain,SOIL_INIT,mm d-1,Initial root-zone drainage,1,20,rootd_init,fixed,factor,1,1,20,sw_init,1,0
+CapRise,SOIL_INIT,mm d-1,Initial capillary rise,1,5,cap_init,fixed,factor,1,1,5,sw_init,1,0
+SubKsatFrac,SOIL_CAL,-,Multiplier of the subsoil saturated hydraulic-conductivity map,0.1,2,sksatf,fixed,factor,1,0.1,2,soilfrac,1,0
+RootKsatFrac,SOIL_CAL,-,Multiplier of the root-zone saturated hydraulic-conductivity map; fixed at 1 (the soil map): least influential and compensated by root_heit and the groundwater parameters,0.1,3,rksatf,fixed,factor,1,0.1,3,soilfrac,1,0
+TCrit,SNOW,degC,Air temperature below which precipitation is all snow (rain-snow ramp up to TRain),0,1.5,ts_snow,fixed,factor,0,0,1.5,snowts,1,0
+SnowSC,SNOW,-,Liquid-water holding capacity of the snowpack as a fraction of snow storage; fixed at 0.1 (HBV CWH usually 0.1; Seibert 2005),0.05,0.5,snow_cp,fixed,factor,0.1,0.05,0.5,snowcap,1,0
+DDFS,SNOW,mm degC-1 d-1,Snow degree-day factor; searched linearly (range under one decade),2,7,ddf_snow,none,factor,4,2,7,snowdd,1,0
+CFR,SNOW,-,Refreezing coefficient of the snowpack liquid water: refreeze = CFR x DDFS x degrees below 0 degC ([SNOW] Refreeze = continuous); fixed at 0.05 (HBV-light CFR default 0.05; Seibert and Vis 2012),0.001,0.1,cfr,fixed,factor,0.05,0.001,0.1,snowcfr,1,0
+kx,ROUTING,-,"Routing recession weight of the previous day's discharge: Q = (1 - kx) * inflow + kx * Q(t-1); e-folding time T = -1/ln(kx) days: 0.5 = 1.4 d, 0.8 = 4.5 d, 0.9 = 9.5 d, 0.99 = 99.5 d; searched linearly (a weight in 0-1)",0.01,0.99,kx_route,none,factor,0.94,0.01,0.99,route,1,0
+YieldGw,GROUNDW_PARS,-,Specific yield of the groundwater store (diagnostic groundwater level only: level = storage / (1000 YieldGw); scales its amplitude so compare anomalies with wells),0.01,0.9,yield_gw,fixed,factor,0.3,0.01,0.9,gwyield,1,0
+SplitGW,GROUNDW_PARS,-,Fraction of groundwater recharge sent to the slow layer 2 (the rest goes to the fast layer 1); searched linearly (a fraction in 0-1),0.001,1,split_gw,none,factor,0.65,0.001,1,gwsplit,1,0
+GwDepth,GROUNDW_PARS,mm,Groundwater layer depth (diagnostic groundwater level only),1000,6000,gw_height,fixed,factor,2000,1000,6000,gwdep,1,0
+deltaGw,GROUNDW_PARS,d,Groundwater recharge delay time; fixed at 1 d: an exponential delay is a linear store in series with the groundwater layers and cannot be told apart from them by discharge (only groundwater levels or tracers could constrain it),1,500,delta_gw,fixed,factor,1,1,500,gwdelta,1,0
+BaseThresh1,GROUNDW_PARS,mm,Storage threshold of fast layer 1 below which it gives no baseflow,0.01,20,base_th1,fixed,factor,0.1,0.01,20,gwthre,1,0
+alphaGw2,GROUNDW_PARS,d-1,Baseflow recession coefficient of the slow layer 2; e-folding time T2 = 1/alpha (half-life 0.69 T2): 0.0166667 = 60 d and 0.0005 = 2000 d; the bounds meet those of alphaGw1 at 60 d so layer 1 is never slower,0.0005,0.0166667,alpha2_gw,log,factor,0.005,0.0005,0.0166667,gwalpha,1,0
+alphaGw1,GROUNDW_PARS,d-1,Baseflow recession coefficient of the fast layer 1; e-folding time T1 = 1/alpha (half-life 0.69 T1): 1 = 1 d and 0.0166667 = 60 d; the bounds meet those of alphaGw2 at 60 d so layer 1 is never slower,0.0166667,1,alpha1_gw,log,factor,0.05,0.0166667,1,gwalpha,1,0
+GwRecharge,GROUNDW_INIT,mm d-1,Initial groundwater recharge,0.1,50,gwre_init,fixed,factor,0.1,0.1,50,greinit,1,0
+Gw2,GROUNDW_INIT,mm,Initial storage of the slow groundwater layer 2,50,500,gw2_init,fixed,factor,200,50,500,gwinit,1,0
+Gw1,GROUNDW_INIT,mm,Initial storage of the fast groundwater layer 1,10,300,gw1_init,fixed,factor,20,10,300,gwinit,1,0
+Base2R,GROUNDW_INIT,mm d-1,Initial baseflow of the slow layer 2,0.1,20,base2_init,fixed,factor,0.1,0.1,20,gbaseinit,1,0
+Base1R,GROUNDW_INIT,mm d-1,Initial baseflow of the fast layer 1,0.1,20,base1_init,fixed,factor,0.1,0.1,20,gbaseinit,1,0
+glacf,GLACIER,-,"Fraction of glacier melt that runs off directly (the rest percolates to groundwater); 0.2-1, searched linearly (a fraction)",0.2,1,glar_f,none,factor,0.65,0.2,1,glaf,1,0
+ddfg,GLACIER,-,Ice to snow degree-day factor ratio (PEST ice_ratio; DDFG = DDFS * ratio),1.1,2,ice_ratio,fixed,factor,1.5,1.1,2,gladd,1,0
+ddfdg,GLACIER,-,Debris-covered to clean-ice degree-day factor ratio (PEST deb_ratio; DDFDG = DDFG * ratio),0.2,1,deb_ratio,fixed,factor,0.5,0.2,1,gladd,1,0
+PCF1,CLIMATE,-,Precipitation multiplier of an elevation band (row expanded to every band),0.1,3,pcf1,log,factor,1,0.1,3,pfactor,1,0
+GPCF1,CLIMATE,-,Precipitation multiplier on glacier cells of an elevation band (row expanded to every band),0.1,5,gpcf1,log,factor,1,0.1,5,glapfactor,1,0
+PG1,PGRADIENT,m-1,Precipitation elevation gradient: P * exp(PG * dz) with dz the model minus forcing elevation (row expanded to every band); fixed at 0 = no redistribution (calibrated: PARTRANS log with low > 0; the website uses 1e-5 to 0.003 from 0.0002 = 0.1 % to 35 % per 100 m from 2 %),0,0.003,pg1,fixed,factor,0,0,0.003,pg,1,0
+TEM1,CLIMATE,degC,"Additive air-temperature correction of an elevation band; model value = PEST value - 8, so -7 to +7 degC (the offset keeps the PEST value positive, away from 0, for factor-limited PEST steps; row expanded to every band). Calibrated: fixed at 0 it pushed ddf_snow to its bounds",-7,7,tem1,none,factor,8,1,15,tem,1,-8
+TLAPSE,TGRADIENT,degC m-1,Air-temperature lapse rate applied to the model minus forcing elevation; model value = PEST value * 0.001 - 0.01 (negative),-0.009,-0.003,tlapse,fixed,factor,3.5,1,7,tlapse,0.001,-0.01

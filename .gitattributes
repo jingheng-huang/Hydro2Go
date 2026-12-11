@@ -1,0 +1,4 @@
+# Windows command scripts keep CRLF line endings in the working tree: cmd.exe can
+# mis-parse labels and goto targets in LF-only batch files.
+*.cmd text eol=crlf
+*.bat text eol=crlf

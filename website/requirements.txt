@@ -1,0 +1,4 @@
+# Web server dependencies; the rest is the Python standard library.
+pillow~=13.0.0
+# Google sign-in only (HYDRO2GO_GOOGLE_CLIENT_ID).
+google-auth~=2.62.0

@@ -1,0 +1,29 @@
+# Files and folders that clean-linux.sh, clean-macos.sh and clean-windows.cmd KEEP in a
+# generated Run_calibration* folder (everything else in that folder is deleted). One name per line;
+# a name ending in * is a prefix match (pestpp-*); lines starting with # are comments.
+# The three scripts read this same list, so edit only this file.
+clean-linux.sh
+clean-macos.sh
+clean-windows.cmd
+clean_keep_list.txt
+group.csv
+tsproc_linux
+tsproc_mac
+tsproc_windows32.exe
+tsproc_windows64.exe
+tsprocpest.dat
+parameter.csv
+pestpp-*
+standard_global.tpl
+tsprocmodel.dat
+tsproc
+obstss
+pest++option.py
+smart_tune_weight.py
+calibration_cleanup.py
+run_calibration-linux.sh
+run_calibration-windows.cmd
+run_model-linux.sh
+run_model.cmd
+run_model.py
+to_txt_align.py

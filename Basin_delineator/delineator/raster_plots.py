@@ -1,0 +1,149 @@
+"""Diagnostic plots of the delineation (PLOTS = True).
+
+Adapted from delineator by Matthew Heberger (https://github.com/mheberger/delineator).
+"""
+
+import matplotlib.pyplot as plt
+from matplotlib import colors, rc
+from matplotlib.colors import LogNorm
+import numpy as np
+import geopandas as gpd
+from pathlib import Path
+
+
+font = {'family': 'Arial',
+        'weight': 'normal',
+        'size': 18}
+
+rc('font', **font)
+PLOTS_DIR = Path(__file__).resolve().parents[1] / "plots"
+
+
+def plot_output_path(filename: str) -> str:
+    PLOTS_DIR.mkdir(parents=True, exist_ok=True)
+    return str(PLOTS_DIR / filename)
+
+
+def plot_mask(mask, catchment_poly, lat, lng, wid):
+    fig = plt.figure(figsize=(10, 8))
+    fig.patch.set_alpha(0)
+    numeric_array = mask.astype(int)
+    plt.imshow(numeric_array, extent=mask.extent)
+    plt.plot(*catchment_poly.exterior.xy, color='red')
+    plt.scatter(x=lng, y=lat, c='red', edgecolors='black')
+    plt.colorbar(label='Terminal Unit Catchment', fraction=0.06, pad=0.06)
+
+    plt.title("Mask for the unit catchment for watershed id = {}".format(wid))
+    plt.savefig(plot_output_path('{}_raster_mask.jpg'.format(wid)))
+    plt.close(fig)
+
+
+def plot_flowdir(fdir, lat, lng, wid, dirmap, catchment_poly):
+    fig = plt.figure(figsize=(10, 8))
+    fig.patch.set_alpha(0)
+    plt.imshow(fdir, extent=fdir.extent, cmap='viridis', zorder=0, norm=LogNorm())
+    boundaries = ([0] + sorted(list(dirmap)))
+    plt.colorbar(boundaries=boundaries, values=sorted(dirmap), fraction=0.06, pad=0.06)
+    plt.plot(*catchment_poly.exterior.xy, color='red')
+    plt.xlabel('Longitude')
+    plt.ylabel('Latitude')
+    plt.scatter(x=lng, y=lat, c='red', edgecolors='black')
+    plt.title('Flow direction grid for watershed id ={}'.format(wid))
+    plt.savefig(plot_output_path("{}_raster_flowdir.jpg".format(wid)))
+    plt.close(fig)
+
+
+def plot_accum(acc, lat, lng, lat_snap, lng_snap, wid, catchment_poly):
+    fig, ax = plt.subplots(figsize=(10, 8))
+    fig.patch.set_alpha(0)
+    im = ax.imshow(acc, extent=acc.extent, zorder=0,
+                   cmap='cubehelix',
+                   norm=colors.LogNorm(1, acc.max())
+                   )
+    plt.colorbar(im, ax=ax, label='Upstream Cells', fraction=0.06, pad=0.06)
+    plt.plot(*catchment_poly.exterior.xy, color='red')
+    plt.scatter(x=lng, y=lat, c='red', edgecolors='black')
+    plt.scatter(x=lng_snap, y=lat_snap, c='cyan', edgecolors='black')
+    plt.title('Flow Accumulation Grid for watershed id = {}'.format(wid))
+    plt.xlabel('Longitude')
+    plt.ylabel('Latitude')
+    plt.savefig(plot_output_path("{}_raster_accum.jpg".format(wid)))
+    plt.close(fig)
+
+
+def plot_streams(streams, catchment_poly, lat, lng, lat_snap, lng_snap, wid, numpixels):
+    fig, ax = plt.subplots(figsize=(10, 8))
+    fig.patch.set_alpha(0)
+    ax.imshow(streams, extent=streams.extent)
+    plt.scatter(x=lng, y=lat, c='red', edgecolors='black')
+    plt.scatter(x=lng_snap, y=lat_snap, c='cyan', edgecolors='black')
+    plt.plot(*catchment_poly.exterior.xy, color='red')
+    plt.title(f'Streams, defined by # upstream pixels > {numpixels}')
+    plt.colorbar(label='Streams', fraction=0.06, pad=0.06)
+    plt.xlabel('Longitude')
+    plt.ylabel('Latitude')
+    plt.savefig(plot_output_path("{}_streams.jpg".format(wid)))
+    plt.close(fig)
+
+
+def plot_catchment(fdir, catchment_poly, result_polygon, lat, lng, lat_snap, lng_snap, wid, dirmap):
+    # Plot the catchment
+    fig = plt.figure(figsize=(10, 8))
+    fig.patch.set_alpha(0)
+
+    boundaries = ([0] + sorted(list(dirmap)))
+
+    plt.imshow(fdir, extent=fdir.extent, cmap='viridis', zorder=0, norm=LogNorm(), alpha=0.6)
+
+    plt.colorbar(boundaries=boundaries, values=sorted(dirmap), fraction=0.06, pad=0.06)
+
+    plt.plot(*catchment_poly.exterior.xy, color='red')
+    plt.plot(*result_polygon.exterior.xy, color='black')
+    plt.xlabel('Longitude')
+    plt.ylabel('Latitude')
+    plt.scatter(x=lng, y=lat, c='red', edgecolors='black')
+    plt.scatter(x=lng_snap, y=lat_snap, c='cyan', edgecolors='black', zorder=10)
+    plt.title('Delineated Raster Catchment for watershed id = {}'.format(wid))
+    plt.savefig(plot_output_path("{}_raster_catchment.jpg".format(wid)))
+    plt.close(fig)
+
+
+def plot_clipped(fdir, clipped_catch, catchment_poly, lat, lng, lat_snap, lng_snap, wid, result_polygon):
+    # Plot the clipped catchment AND the polygonized result
+    fig = plt.figure(figsize=(10, 8))
+    fig.patch.set_alpha(0)
+
+    clipped = np.where(clipped_catch, 1, np.nan)
+    plt.imshow(clipped, extent=fdir.extent, zorder=0, cmap='Reds', alpha=0.6)
+    plt.plot(*catchment_poly.exterior.xy, color='red')
+    plt.plot(*result_polygon.exterior.xy, color='black')
+    plt.xlabel('Longitude')
+    plt.ylabel('Latitude')
+    plt.colorbar(label="Clipped Catchment", fraction=0.06, pad=0.06)
+    plt.scatter(x=lng, y=lat, c='red', edgecolors='black')
+    plt.scatter(x=lng_snap, y=lat_snap, c='cyan', edgecolors='black', zorder=10)
+    plt.title('Delineated Raster Catchment for watershed id = {}'.format(wid))
+    plt.savefig(plot_output_path("{}_raster_catchment_and_poly.jpg".format(wid)))
+    plt.close(fig)
+
+
+def plot_polys(polygons: list, wid: str):
+    """Plot the parts of a subdivided downstream unit catchment that is a MultiPolygon."""
+
+    gdf = gpd.GeoDataFrame(columns=["id", "geometry"], crs='epsg:4326')
+    n_polys = len(polygons)
+    print(f"Results is a MULTIPOLYGON with {n_polys} parts. Check the plot")
+    for i in range(0, n_polys):
+        gdf.loc[i] = (i, polygons[i])
+
+    [fig, ax] = plt.subplots(1, 1, figsize=(10, 8))
+    plt.title(f"Subdivided downstream unit catchment for watershed id = '{wid}'"
+              f"\nMultiPolygon with {n_polys} parts")
+
+    # Plot each unit catchment with a different color
+    for x in gdf.index:
+        color = np.random.rand(3, )
+        gdf.loc[[x]].plot(edgecolor='gray', color=color, ax=ax)
+
+    plt.savefig(plot_output_path(f"{wid}_vector_catch_sub.jpg"))
+    plt.close(fig)

@@ -1,0 +1,16 @@
+{
+  "version": "2026.12.1",
+  "base_url": "https://hydro2go.org/runtime",
+  "platforms": {
+    "windows-x64": {
+      "file": "sphy-runtime-2026.12.1-windows-x64.zip",
+      "sha256": "53bd5e75dce0922ba941c3f23da8b298db8c90e46817881c5d1c7b1b85417383",
+      "size": 228592857
+    },
+    "macos-arm64": {
+      "file": "sphy-runtime-2026.12.1-macos-arm64.tar.gz",
+      "sha256": "fccdb5483b3864ea06c80e51e2079d29ce7aa57733495de859684cba468ebda9",
+      "size": 184961349
+    }
+  }
+}

@@ -1,0 +1,46 @@
+name: hydro2go-sphy-runtime
+# Python runtime of the Hydro2Go result packages: what the SPHY model, the
+# local PEST calibration and the course notebooks (notebooks/ of a package,
+# launcher option 3) import, nothing else.
+# - Windows and Apple Silicon: build_runtime.py builds a ready runtime from this
+#   file (pruned, packed, published under https://hydro2go.org/runtime/).
+# - Linux and Intel Macs: the package launcher creates it from this file with
+#   conda/mamba/micromamba on the first run (model/environment.yml).
+# python, pcraster, gdal, numpy, pandas, scipy and xarray follow the repository
+# environment.yml (the code is developed and tested with them). rasterio,
+# fiona, pyproj, shapely and rioxarray are the conda-forge builds for GDAL 3.13
+# (conda-forge has no rasterio 1.4 for GDAL 3.13).
+# libblas: OpenBLAS everywhere (on Windows the default is Intel MKL, 500 MB more).
+# Course notebooks: notebook (Jupyter Notebook 7; it needs the jupyterlab
+# package), nbconvert-core (runs notebooks from the command line, without
+# pandoc) and matplotlib-base (matplotlib without Qt/Tk).
+# No inline comments on dependency lines.
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.13
+  - pcraster=4.4.3
+  - gdal=3.13.*
+  - numpy=2.2.*
+  - pandas=2.3.*
+  - scipy=1.15.*
+  - xarray=2025.6.*
+  - netcdf4=1.7.*
+  - rasterio=1.5.*
+  - fiona=1.10.*
+  - pyogrio=0.13.*
+  - shapely=2.2.*
+  - pyproj=3.8.*
+  - geopandas-base=1.1.*
+  - rioxarray=0.21.*
+  - rasterstats=0.21.*
+  - openpyxl=3.1.*
+  - xlrd=2.0.*
+  - notebook=7.6.*
+  - nbconvert-core=7.18.*
+  - matplotlib-base=3.11.*
+  - libblas=*=*openblas
+  - pip
+  - pip:
+      - pyemu==1.4.0
